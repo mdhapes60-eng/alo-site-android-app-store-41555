@@ -1,0 +1,145 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Android App Store</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --primary:#4CAF50;
+    --secondary:#f5f5f5;
+    --text:#333;
+    --bg:#fff;
+    --border:#ddd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);}
+  header{background:var(--primary);color:#fff;padding:1rem;}
+  nav{display:flex;justify-content:space-around;}
+  nav button{background:none;border:none;color:#fff;font-size:1rem;cursor:pointer;}
+  nav button[aria-current="page"]{border-bottom:2px solid #fff;}
+  main{padding:1rem;}
+  section{display:none;}
+  section.active{display:block;}
+  h1{font-size:1.5rem;margin-bottom:.5rem;}
+  .app-list{display:flex;flex-wrap:wrap;gap:1rem;}
+  .app-item{border:1px solid var(--border);border-radius:8px;padding:.5rem;width:calc(50% - .5rem);display:flex;align-items:center;}
+  .app-item img{width:48px;height:48px;border-radius:8px;margin-right:.5rem;}
+  .app-item span{font-weight:bold;}
+  form{display:flex;flex-direction:column;gap:.5rem;}
+  label{font-weight:bold;}
+  input[type="text"],input[type="file"],input[type="search"]{padding:.5rem;border:1px solid var(--border);border-radius:4px;}
+  button[type="submit"]{background:var(--primary);color:#fff;border:none;padding:.5rem;border-radius:4px;cursor:pointer;}
+  button[type="submit"]:hover{background:#45a049;}
+  #iconPreview{width:64px;height:64px;border:1px solid var(--border);border-radius:8px;object-fit:cover;}
+  @media(min-width:600px){
+    .app-item{width:calc(33.333% - .666rem);}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Android App Store</h1>
+  <nav role="navigation" aria-label="Main navigation">
+    <button data-target="home" aria-current="page">Home</button>
+    <button data-target="apps">Apps</button>
+    <button data-target="profile">Profile</button>
+  </nav>
+</header>
+<main>
+  <section id="home" class="active">
+    <h2>Welcome to the Android App Store</h2>
+    <p>Publish and discover Android applications in a secure, community-driven marketplace.</p>
+  </section>
+  <section id="apps">
+    <h2>Apps</h2>
+    <input type="search" id="search" placeholder="Search apps..." aria-label="Search apps">
+    <div class="app-list" id="appList" aria-live="polite"></div>
+  </section>
+  <section id="profile">
+    <h2>Publish an App</h2>
+    <form id="uploadForm" novalidate>
+      <label for="appName">App Name</label>
+      <input type="text" id="appName" required aria-required="true" placeholder="Enter app name">
+      <label for="iconFile">App Icon</label>
+      <input type="file" id="iconFile" accept="image/*" required aria-required="true">
+      <img id="iconPreview" alt="Icon preview" src="" hidden>
+      <label for="apkFile">APK File</label>
+      <input type="file" id="apkFile" accept=".apk" required aria-required="true">
+      <button type="submit">Publish</button>
+    </form>
+  </section>
+</main>
+<footer style="text-align:center;padding:.5rem;font-size:.8rem;color:var(--border);">
+  © 2026 Android App Store
+</footer>
+<script>
+  const navButtons = document.querySelectorAll('nav button');
+  const sections = document.querySelectorAll('section');
+  navButtons.forEach(btn=>{
+    btn.addEventListener('click',()=>{navigate(btn.dataset.target,btn)});
+  });
+  function navigate(target, btn){
+    sections.forEach(sec=>sec.classList.remove('active'));
+    document.getElementById(target).classList.add('active');
+    navButtons.forEach(b=>b.removeAttribute('aria-current'));
+    btn.setAttribute('aria-current','page');
+    if(target==='apps') renderApps();
+  }
+  // App data handling
+  const STORAGE_KEY='androidAppStoreApps';
+  function loadApps(){return JSON.parse(localStorage.getItem(STORAGE_KEY))||[];}
+  function saveApps(apps){localStorage.setItem(STORAGE_KEY,JSON.stringify(apps));}
+  function renderApps(){
+    const apps=loadApps();
+    const list=document.getElementById('appList');
+    list.innerHTML='';
+    const query=document.getElementById('search').value.toLowerCase();
+    apps.filter(a=>a.name.toLowerCase().includes(query)).forEach(app=>{
+      const item=document.createElement('div');item.className='app-item';
+      const img=document.createElement('img');img.src=app.icon;img.alt=`Icon of ${app.name}`;
+      const span=document.createElement('span');span.textContent=app.name;
+      item.appendChild(img);item.appendChild(span);
+      list.appendChild(item);
+    });
+  }
+  document.getElementById('search').addEventListener('input',renderApps);
+  // Upload form
+  const uploadForm=document.getElementById('uploadForm');
+  const iconFile=document.getElementById('iconFile');
+  const iconPreview=document.getElementById('iconPreview');
+  iconFile.addEventListener('change',()=>{previewIcon(iconFile.files[0]);});
+  function previewIcon(file){
+    if(file){
+      const reader=new FileReader();
+      reader.onload=e=>{iconPreview.src=e.target.result;iconPreview.hidden=false;}
+      reader.readAsDataURL(file);
+    }else{iconPreview.hidden=true;}
+  }
+  uploadForm.addEventListener('submit',e=>{
+    e.preventDefault();
+    const name=document.getElementById('appName').value.trim();
+    const iconFile=iconFile.files[0];
+    const apkFile=document.getElementById('apkFile').files[0];
+    if(!name||!iconFile||!apkFile){alert('All fields are required.');return;}
+    const readerIcon=new FileReader();
+    readerIcon.onload=()=>{
+      const iconData=readerIcon.result;
+      const readerApk=new FileReader();
+      readerApk.onload=()=>{
+        const apkData=readerApk.result;
+        const apps=loadApps();
+        apps.push({name,icon:iconData,apk:apkData});
+        saveApps(apps);
+        uploadForm.reset();iconPreview.hidden=true;
+        alert('App published successfully!');
+        if(document.getElementById('apps').classList.contains('active')) renderApps();
+      };
+      readerApk.readAsDataURL(apkFile);
+    };
+    readerIcon.readAsDataURL(iconFile);
+  });
+  // Initial load
+  document.addEventListener('DOMContentLoaded',()=>{renderApps();});
+</script>
+</body>
+</html>
