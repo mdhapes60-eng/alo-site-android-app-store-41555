@@ -43,12 +43,14 @@
     <button data-target="home" aria-current="page">Home</button>
     <button data-target="apps">Apps</button>
     <button data-target="profile">Profile</button>
+    <button data-target="publish">Publish</button>
   </nav>
 </header>
 <main>
   <section id="home" class="active">
     <h2>Welcome to the Android App Store</h2>
     <p>Publish and discover Android applications in a secure, community-driven marketplace.</p>
+    <div class="app-list" id="homeAppList" aria-live="polite"></div>
   </section>
   <section id="apps">
     <h2>Apps</h2>
@@ -56,6 +58,12 @@
     <div class="app-list" id="appList" aria-live="polite"></div>
   </section>
   <section id="profile">
+    <h2>User Profile</h2>
+    <p>Welcome, <strong>John Doe</strong>!</p>
+    <p>Email: john.doe@example.com</p>
+    <button id="editProfileBtn">Edit Profile</button>
+  </section>
+  <section id="publish">
     <h2>Publish an App</h2>
     <form id="uploadForm" novalidate>
       <label for="appName">App Name</label>
@@ -84,6 +92,7 @@
     navButtons.forEach(b=>b.removeAttribute('aria-current'));
     btn.setAttribute('aria-current','page');
     if(target==='apps') renderApps();
+    if(target==='home') renderHomeApps();
   }
   // App data handling
   const STORAGE_KEY='androidAppStoreApps';
@@ -95,6 +104,18 @@
     list.innerHTML='';
     const query=document.getElementById('search').value.toLowerCase();
     apps.filter(a=>a.name.toLowerCase().includes(query)).forEach(app=>{
+      const item=document.createElement('div');item.className='app-item';
+      const img=document.createElement('img');img.src=app.icon;img.alt=`Icon of ${app.name}`;
+      const span=document.createElement('span');span.textContent=app.name;
+      item.appendChild(img);item.appendChild(span);
+      list.appendChild(item);
+    });
+  }
+  function renderHomeApps(){
+    const apps=loadApps();
+    const list=document.getElementById('homeAppList');
+    list.innerHTML='';
+    apps.forEach(app=>{
       const item=document.createElement('div');item.className='app-item';
       const img=document.createElement('img');img.src=app.icon;img.alt=`Icon of ${app.name}`;
       const span=document.createElement('span');span.textContent=app.name;
@@ -133,13 +154,14 @@
         uploadForm.reset();iconPreview.hidden=true;
         alert('App published successfully!');
         if(document.getElementById('apps').classList.contains('active')) renderApps();
+        if(document.getElementById('home').classList.contains('active')) renderHomeApps();
       };
       readerApk.readAsDataURL(apkFile);
     };
     readerIcon.readAsDataURL(iconFile);
   });
   // Initial load
-  document.addEventListener('DOMContentLoaded',()=>{renderApps();});
+  document.addEventListener('DOMContentLoaded',()=>{renderApps();renderHomeApps();});
 </script>
 </body>
 </html>
